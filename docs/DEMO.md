@@ -49,10 +49,10 @@ container runs. The backend refuses requests that do not come through the Netlif
 
 Render's free plan is too small to run a model, so Ollama does not fit here. Groq runs open models on its
 own servers, without a payment card. Its [limits](https://console.groq.com/docs/rate-limits), as of
-2026-12-31, are 100 requests, 200,000 tokens a day and 8,000 tokens a minute for each model. A question
-takes one request and about 1,500 tokens, a follow-up two requests. `gpt-oss-120b` answers first and
-`gpt-oss-20b` takes over when it is at its limit, which together covers the 100 questions a day above.
-If both are at their limit, the assistant says so and the rest keeps working.
+2026-12-31, are 100 requests and 200,000 tokens a day and 8,000 tokens a minute for each model. A question
+takes one request and about 1,000 tokens, more with earlier turns, and a follow-up two requests.
+`gpt-oss-120b` answers first and `gpt-oss-20b` takes over when it is at its limit. Together they cover the
+100 questions a day above. If both are at their limit, the assistant says so and the rest keeps working.
 
 With `LLM_PROVIDER=openai` and `OPENAI_API_KEY` it uses OpenAI instead. Then set a
 [hard spending limit](https://developers.openai.com/api/docs/guides/spend-limits) on a project of its own.
