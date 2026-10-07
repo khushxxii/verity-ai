@@ -1,0 +1,81 @@
+[project]
+name = "verity"
+version = "0.1.0"
+description = "Verity AI backend: multi-tenant, permission-aware retrieval-augmented generation"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "alembic>=1.18,<2",
+    "argon2-cffi>=25.1,<26",
+    "boto3>=1.40,<2",
+    "celery>=5.6,<6",
+    "email-validator>=2.2,<3",
+    "fastapi>=0.120,<1",
+    "fastembed>=0.7,<1",
+    "openai>=3,<4",
+    "pgvector>=0.4,<1",
+    "psycopg[binary]>=3.2,<4",
+    "pydantic>=2.12,<3",
+    "pydantic-settings>=2.10,<3",
+    "pypdf[crypto]>=6,<8",
+    "python-docx>=1.2,<2",
+    "python-multipart>=0.0.20",
+    "redis>=5",
+    "sqlalchemy>=2.0.40,<2.2",
+    "structlog>=25",
+    "uvicorn[standard]>=0.35,<1",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28",
+    "moto[s3]>=5.2.7",
+    "mypy>=1.18",
+    "pytest>=8.4",
+    "pytest-xdist>=3.6",
+    "reportlab>=4.4",
+    "ruff>=0.14",
+]
+
+[project.scripts]
+verity-eval = "verity.evaluation.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/verity"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM", "RUF", "PT"]
+ignore = ["B008", "RUF001", "RUF002", "RUF003", "S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S311"]
+# The environment has to be set before the application is imported.
+"tests/conftest.py" = ["E402", "S608"]
+
+[tool.mypy]
+python_version = "3.12"
+packages = ["verity"]
+mypy_path = "src"
+disallow_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+
+[[tool.mypy.overrides]]
+module = ["celery.*", "docx.*", "boto3.*", "botocore.*", "fastembed.*", "pgvector.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "live_openai: calls the real OpenAI API; needs OPENAI_API_KEY and RUN_LIVE_OPENAI=1",
+]
