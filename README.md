@@ -2,6 +2,9 @@
 
 *Your organisation's knowledge, intelligently connected.*
 
+**[Try the live demo](https://verity-ai-demo.netlify.app)**, no account needed. The first visit after a quiet spell takes
+about a minute, while the free server wakes up.
+
 Verity is a knowledge assistant for organisations. People upload documents, ask questions in plain
 language, and get answers in which every statement links to the passage it came from. Someone who
 may not read a document never gets an answer built on it.
@@ -185,8 +188,8 @@ ElastiCache and S3.
 
 ## Known limits
 
-- The OpenAI integration is tested against a scripted client and a local server that speaks the
-  same protocol. It has not been run with a real key yet.
+- The automated tests use a scripted client and a local server that speaks the OpenAI protocol. OpenAI
+  and Groq with real keys were checked by hand, not in CI.
 - Scanned PDFs without a text layer fail with a clear message. There is no OCR.
 - Full-text search uses English word forms, and the default embedding model is mainly English.
 - Invitations are links that an admin sends. Verity sends no email, so there is also no password
