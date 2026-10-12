@@ -17,6 +17,8 @@ class LLMError(Exception):
 class Usage:
     input_tokens: int = 0
     output_tokens: int = 0
+    # Which model wrote the answer, when the generator can choose between several.
+    model: str | None = None
 
     def add(self, other: "Usage") -> None:
         self.input_tokens += other.input_tokens

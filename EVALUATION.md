@@ -95,6 +95,48 @@ LLM_PROVIDER=openai OPENAI_API_KEY=... uv run verity-eval --judge model
 `--judge model` grades with a model and structured output instead of word overlap. Watch "Unanswerable
 questions refused": with a threshold alone it is 7%.
 
+### Free models in Ollama: Qwen 3.5
+
+Measured on 2026-12-31 (4-bit, reasoning off, 8,192 tokens of context, one run each) on four processor
+cores without a graphics processor. Judge: word overlap, because a model of this size is a poor grader.
+
+| Metric | `qwen3.5:4b` | `qwen3.5:9b` |
+| --- | --- | --- |
+| Answerable questions answered with a valid citation | 93.9% (62 of 66) | 97.0% (64 of 66) |
+| Unanswerable questions refused | 85.7% (12 of 14) | 85.7% (12 of 14) |
+| Citation correctness | 0.835 | 0.871 |
+| Key facts found | 92.4% | 94.7% |
+| Faithfulness by word overlap | 0.703 | 0.808 |
+
+- The two unanswerable questions that `9b` did not refuse are a limit of the metric. It does say that the
+  passages lack the answer, and cites related facts next to that. The answers of `4b` were not kept, so
+  the same cannot be said of it.
+- `9b` misses two facts: who talks to customers, and one decision of the directors.
+- Of the five `4b` answers marked as missing a fact, three say the right thing in other words (`£2,500` for
+  "2,500 pounds"). One leads with the wrong hotel limit, and one leaves out who talks to customers.
+- Word overlap counts paraphrase as unsupported, so 0.703 is not comparable with a model's grade.
+
+### The models of the public demo: gpt-oss on Groq
+
+Measured on 2026-12-31 on Groq's free plan, one run each, same judge.
+
+| Metric | gpt-oss-120b (first) | gpt-oss-20b (reserve) |
+| --- | --- | --- |
+| Answerable questions answered with a valid citation | 98.5% (65 of 66) | 84.8% (56 of 66) |
+| Unanswerable questions refused | 100% (14 of 14) | 100% (14 of 14) |
+| Citation correctness | 0.962 | 0.811 |
+| Key facts found, by exact wording | 75.0% | 78.8% |
+| Faithfulness by word overlap | 0.664 | 0.765 |
+
+- **The first run failed, and that changed the code.** Both models often cite as `【1】` instead of `[1]`.
+  Verity did not recognise it, so only 18 of 66 answers of the larger model counted. It now rewrites these
+  marks. The numbers above are the same saved answers, scored again after the change.
+- The key facts look worse than they are. All 17 answers of the larger model marked as missing one were
+  read: 16 have the fact in other words, such as `£500` for "500 pounds". One leaves out who posts to
+  the status page.
+- The smaller model often leaves out the citation, and Verity then labels the answer as unsupported.
+- A question used about 1,860 tokens to read and 140 to write on average.
+
 Context relevance looks low because six passages are retrieved and most questions need one. That is a
 deliberate trade: a spare passage costs some tokens, a missing one costs the answer.
 

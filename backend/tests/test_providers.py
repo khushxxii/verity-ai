@@ -15,7 +15,7 @@ from verity.embeddings.openai import OpenAIEmbedder
 from verity.errors import ConfigurationError
 from verity.llm.base import AnswerRequest, LLMError, Turn, Usage
 from verity.llm.openai import OpenAIGenerator
-from verity.openai_client import create_openai_client
+from verity.openai_client import create_llm_client, create_openai_client
 from verity.redis_client import get_redis
 from verity.retrieval.types import Passage
 from verity.storage import LocalStorage
@@ -178,6 +178,60 @@ def test_production_refuses_unsafe_settings():
         Settings(**safe, public_origin="https://verity.example", llm_provider="extractive")
 
 
+def test_the_second_model_answers_when_the_first_is_at_its_limit():
+    asked = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        model = json.loads(request.content)["model"]
+        asked.append(model)
+        if model == "first":
+            return httpx.Response(429, json={"error": {"message": "x"}})
+        return sse(chunk("27 days [1]."), chunk(finish="stop"))
+
+    usage = Usage()
+    generator = OpenAIGenerator(client(handler), "first", 50, fallback_model="second")
+    assert "".join(generator.stream(REQUEST, usage)) == "27 days [1]."
+    assert asked == ["first", "second"]
+    assert usage.model == "second"
+
+
+def test_both_models_at_their_limit_is_reported():
+    generator = OpenAIGenerator(
+        client(lambda _: httpx.Response(429, json={"error": {"message": "x"}})),
+        "first",
+        50,
+        fallback_model="second",
+    )
+    with pytest.raises(LLMError, match="limiting requests"):
+        list(generator.stream(REQUEST, Usage()))
+
+
+def test_ollama_needs_no_key_and_costs_nothing():
+    settings = Settings(_env_file=None, llm_provider="ollama", openai_api_key=None)
+    assert settings.llm_ready
+    assert settings.llm_input_cost_per_mtok == settings.llm_output_cost_per_mtok == 0
+    assert create_llm_client(settings).base_url.port == 11434
+
+
+def test_groq_uses_its_own_key_and_address():
+    without = Settings(_env_file=None, llm_provider="groq", openai_api_key="openai-key")
+    assert not without.llm_ready
+    with pytest.raises(ConfigurationError, match="GROQ_API_KEY"):
+        create_llm_client(without)
+    api = create_llm_client(Settings(_env_file=None, llm_provider="groq", groq_api_key="groq-key"))
+    assert api.api_key == "groq-key"
+    assert api.base_url.host == "api.groq.com"
+
+
+def test_a_configured_value_wins_over_the_provider_default(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "ollama")
+    monkeypatch.setenv("LLM_MODEL", "other:7b")
+    settings = Settings(_env_file=None)
+    assert settings.llm_model == "other:7b"
+    assert settings.llm_reasoning_effort == "none"
+    assert Settings(_env_file=None, llm_provider="openai").llm_reasoning_effort is None
+
+
 def test_storage_keys_cannot_escape_the_root(tmp_path):
     storage = LocalStorage(tmp_path / "files")
     with pytest.raises(ValueError, match="escapes"):
@@ -202,3 +256,12 @@ def test_live_openai_answers_from_the_passage():
     assert usage.output_tokens > 0
     vectors = OpenAIEmbedder(api, "text-embedding-3-small", 8).embed(["hello"]).vectors
     assert len(vectors[0]) == EMBEDDING_DIMENSIONS
+
+
+def test_a_reached_spending_limit_is_not_called_a_busy_provider():
+    def handler(_: httpx.Request) -> httpx.Response:
+        error = {"message": "x", "type": "y", "code": "project_spend_limit_exceeded"}
+        return httpx.Response(429, json={"error": error})
+
+    with pytest.raises(LLMError, match="usage limit"):
+        list(OpenAIGenerator(client(handler), "m", 500).stream(REQUEST, Usage()))

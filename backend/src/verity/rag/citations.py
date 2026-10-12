@@ -5,6 +5,7 @@ passages that were retrieved, so a made-up reference has nothing to resolve to a
 """
 
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 from verity.ingestion.chunking import sentence_spans
@@ -16,6 +17,13 @@ _IMAGE = re.compile(r"!\[([^\]]*)\]\([^)]*\)")
 _LINK = re.compile(r"\[([^\]]+)\]\((?:[^()]|\([^()]*\))*\)")
 _BARE_URL_TAG = re.compile(r"<(?:https?://|/?[a-zA-Z])[^>]*>")
 _EXCERPT_SENTENCES = 2
+
+# Some models, such as gpt-oss, cite as 【1】 or 【1†L2-L4】 whatever the prompt says, and write
+# narrow spaces and unbreakable hyphens that keep "27 days" from matching the same words in a
+# document.
+_LENTICULAR = re.compile(r"【\s*(\d{1,3}(?:\s*[,;]\s*\d{1,3})*)\s*(?:†[^】]*)?】")
+_PLAIN = str.maketrans({"\u00a0": " ", "\u2009": " ", "\u202f": " ", "\u2011": "-"})
+_LONGEST_MARKER = 60
 
 
 @dataclass(slots=True)
@@ -32,6 +40,22 @@ class ValidatedAnswer:
     text: str
     citations: dict[int, Citation]
     removed_markers: int
+
+
+def plain_markers(pieces: Iterator[str]) -> Iterator[str]:
+    """Rewrite citation marks and special spaces to the usual form while an answer is streaming."""
+    held = ""
+    for piece in pieces:
+        held = _LENTICULAR.sub(r"[\1]", held + piece.translate(_PLAIN))
+        # A mark can arrive in parts, so wait for its end, but not for ever.
+        start = held.rfind("【")
+        if start < 0 or "】" in held[start:] or len(held) - start > _LONGEST_MARKER:
+            start = len(held)
+        if start:
+            yield held[:start]
+            held = held[start:]
+    if held:
+        yield held
 
 
 def validate_answer(raw: str, passages: list[Passage]) -> ValidatedAnswer:

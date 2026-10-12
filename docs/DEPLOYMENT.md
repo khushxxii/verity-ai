@@ -7,11 +7,13 @@
 | `ENVIRONMENT` | `production`. Hides the API reference, refuses quote mode and a plain-HTTP origin |
 | `PUBLIC_ORIGIN` | `https://…`, exactly as in the browser |
 | `TRUSTED_PROXY_HOPS` | `1` behind one proxy that sets `X-Forwarded-For`, otherwise rate limits see the proxy |
-| `OPENAI_API_KEY` | From a secret store |
+| `OPENAI_API_KEY` or `GROQ_API_KEY` | From a secret store. `LLM_PROVIDER` decides which is needed |
 | `DATABASE_URL` | The `verity_app` role |
 | `MIGRATION_DATABASE_URL` | The owner, for the migration task only |
 
 The application starts only if these are consistent.
+
+For a free public demo on Netlify and Render, see [DEMO.md](DEMO.md).
 
 ## One server
 

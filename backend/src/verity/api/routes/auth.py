@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends, Request, Response
 
 from verity.api import schemas
-from verity.api.deps import Config, Db, Login, RedisClient, client_address
+from verity.api.deps import Config, Db, Login, RedisClient, Storage, client_address
 from verity.config import Settings
 from verity.db.models import Role
 from verity.repositories import identity
-from verity.services import accounts
+from verity.services import accounts, demo
 from verity.services.rate_limit import check_rate_limit
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
@@ -41,6 +41,29 @@ def register(
         password=body.password,
         invitation_token=body.invitation_token,
     )
+    _set_cookie(response, settings, login.token)
+    return schemas.UserOut.model_validate(login.user)
+
+
+@router.get("/options")
+def options(settings: Config) -> schemas.AuthOptions:
+    return schemas.AuthOptions(
+        demo=settings.demo.enabled, registration=settings.registration_enabled
+    )
+
+
+@router.post("/demo", status_code=201)
+def start_demo(
+    request: Request,
+    response: Response,
+    db: Db,
+    settings: Config,
+    redis: RedisClient,
+    storage: Storage,
+) -> schemas.UserOut:
+    """Create a guest with a private workspace. Only a public demo has this."""
+    demo.check_new_guest(redis, settings.demo, client_address(request))
+    login = demo.start(db, storage, settings)
     _set_cookie(response, settings, login.token)
     return schemas.UserOut.model_validate(login.user)
 
@@ -93,9 +116,17 @@ def me(login: Login, db: Db, settings: Config) -> schemas.MeOut:
         assistant=schemas.AssistantInfo(
             provider=settings.llm_provider,
             model="sentence-quotes" if extractive else settings.llm_model,
-            ready=extractive or settings.openai_api_key is not None,
+            ready=settings.llm_ready,
         ),
         max_upload_bytes=settings.max_upload_bytes,
+        demo=(
+            schemas.DemoInfo(
+                expires_at=demo.expires_at(login.user, settings.demo),
+                uploads_per_day=settings.demo.uploads_per_day,
+            )
+            if settings.demo.enabled
+            else None
+        ),
     )
 
 

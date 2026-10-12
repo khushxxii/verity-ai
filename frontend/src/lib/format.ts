@@ -1,9 +1,20 @@
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const DATE_TIME = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+});
 const RELATIVE = new Intl.RelativeTimeFormat("en-GB", { numeric: "auto" });
 const NUMBER = new Intl.NumberFormat("en-GB");
 
 export function formatDate(value: string): string {
   return DATE.format(new Date(value));
+}
+
+/** In the reader's own time zone. */
+export function formatDateTime(value: string): string {
+  return DATE_TIME.format(new Date(value));
 }
 
 export function formatRelative(value: string, now = Date.now()): string {

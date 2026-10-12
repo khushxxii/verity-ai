@@ -13,14 +13,16 @@ def get_generator() -> AnswerGenerator:
 
         return ExtractiveGenerator(get_embedder())
     from verity.llm.openai import OpenAIGenerator
-    from verity.openai_client import create_openai_client
+    from verity.openai_client import create_llm_client
 
     return OpenAIGenerator(
-        create_openai_client(settings),
+        create_llm_client(settings),
         settings.llm_model,
         settings.llm_max_output_tokens,
         settings.llm_temperature,
         settings.llm_reasoning_effort,
+        settings.llm_provider,
+        settings.llm_fallback_model,
     )
 
 

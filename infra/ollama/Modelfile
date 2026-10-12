@@ -1,0 +1,8 @@
+# The model that LLM_PROVIDER=ollama uses. Create it once:
+#   ollama create verity-qwen3.5 -f infra/ollama/Modelfile
+#
+# About 3.4 GB. With 16 GB of memory, use the better qwen3.5:9b (about 6.6 GB): change the next line.
+FROM qwen3.5:4b
+# Ollama's own default can be 4096, and it drops what does not fit without an error. Passages,
+# rules, earlier turns and the answer need more than that.
+PARAMETER num_ctx 8192

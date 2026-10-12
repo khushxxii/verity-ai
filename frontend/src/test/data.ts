@@ -9,6 +9,7 @@ export function makeMe(role: Role = "admin"): Me {
     organisations: [{ organisation, role }],
     assistant: { provider: "openai", model: "test-model", ready: true },
     max_upload_bytes: 1024,
+    demo: null,
   };
 }
 

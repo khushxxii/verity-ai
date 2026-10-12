@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from verity.config import RagSettings
 from verity.db.models import AnswerStatus
 from verity.llm.base import AnswerGenerator, AnswerRequest, Turn, Usage
-from verity.rag.citations import Citation, validate_answer
+from verity.rag.citations import Citation, plain_markers, validate_answer
 from verity.rag.query import normalise_question, search_query
 from verity.rag.retriever import Retrieval, Retriever, elapsed_ms
 
@@ -86,9 +86,8 @@ class RagPipeline:
 
         started = time.perf_counter()
         pieces: list[str] = []
-        for piece in self._generator.stream(
-            AnswerRequest(question, retrieval.passages, history), usage
-        ):
+        request = AnswerRequest(question, retrieval.passages, history)
+        for piece in plain_markers(self._generator.stream(request, usage)):
             pieces.append(piece)
             yield Delta(piece)
 
