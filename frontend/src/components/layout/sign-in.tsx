@@ -62,7 +62,8 @@ function StartDemo() {
       </Button>
       <p className="mt-6 text-sm text-muted">
         Nobody else can see your workspace, and it is deleted within a day. Passages that match your
-        questions are sent to OpenAI to write the answer, so do not upload anything confidential.
+        questions are sent to an outside AI provider to write the answer, so do not upload anything
+        confidential.
       </p>
     </>
   );

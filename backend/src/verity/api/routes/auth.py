@@ -116,7 +116,7 @@ def me(login: Login, db: Db, settings: Config) -> schemas.MeOut:
         assistant=schemas.AssistantInfo(
             provider=settings.llm_provider,
             model="sentence-quotes" if extractive else settings.llm_model,
-            ready=extractive or settings.openai_api_key is not None,
+            ready=settings.llm_ready,
         ),
         max_upload_bytes=settings.max_upload_bytes,
         demo=(

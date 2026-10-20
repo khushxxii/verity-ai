@@ -8,6 +8,8 @@ x-backend: &backend
   environment: &backend-environment
     DATABASE_URL: postgresql+psycopg://verity_app:${APP_DB_PASSWORD:?Copy .env.example to .env}@db:5432/verity
     REDIS_URL: redis://redis:6379/0
+    # Ollama runs outside the containers, where it can use the graphics processor.
+    OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
   volumes:
     - files:/data/files
   init: true

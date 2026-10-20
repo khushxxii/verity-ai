@@ -33,15 +33,34 @@ You need [Docker](https://docs.docker.com/get-docker/) with Compose 2.24 or late
 free memory, and port 3000.
 
 ```bash
-cp .env.example .env      # then set OPENAI_API_KEY in it
+cp .env.example .env      # then set OPENAI_API_KEY in it, or choose a free model, see below
 docker compose up --build
 ```
 
 Open <http://localhost:3000>, create an account and an organisation, and upload something. The
 documents in [`backend/evaluation/corpus`](backend/evaluation/corpus) are a good start.
 
-**No API key?** Set `LLM_PROVIDER=extractive` in `.env`. Verity then quotes the best sentences
-instead of writing an answer. This is a labelled development mode, and production refuses it. With
+### Free models
+
+Verity does not depend on OpenAI. Embeddings already run locally, and the answers can come from an open
+model too.
+
+**On your own machine, with [Ollama](https://ollama.com/download).** Nothing leaves the machine and there
+is no limit. Install Ollama, then:
+
+```bash
+ollama pull qwen3.5:4b                                      # about 3.4 GB
+ollama create verity-qwen3.5 -f infra/ollama/Modelfile      # the same model with room for the passages
+```
+
+Set `LLM_PROVIDER=ollama` in `.env`, remove `LLM_MODEL` and the two price lines if they are there, and
+run `docker compose up -d`. On Linux, also set `OLLAMA_BASE_URL` to an address where the containers
+reach Ollama.
+
+**On Groq's servers.** For a host too small to run a model, such as the [demo](docs/DEMO.md). Create a key
+at <https://console.groq.com/keys>, then set `LLM_PROVIDER=groq` and `GROQ_API_KEY`.
+
+**No model at all.** Set `LLM_PROVIDER=extractive`. Verity then quotes the best sentences instead of writing an answer. This is a labelled development mode, and production refuses it. With
 neither, the assistant says that the key is missing and everything else works.
 
 Embeddings are computed locally by default, so documents leave your machine only as the few
@@ -56,7 +75,7 @@ flowchart LR
     API --> DB[(PostgreSQL<br/>pgvector + full text)]
     API --> Redis[(Redis)]
     API --> Files[(Files<br/>disk or S3)]
-    API -->|permitted passages only| LLM[OpenAI]
+    API -->|permitted passages only| LLM[OpenAI, Groq or Ollama]
     Redis -->|jobs| Worker[Celery worker]
     Worker --> Files
     Worker -->|text, passages, vectors| DB
@@ -70,7 +89,7 @@ flowchart LR
 | API | FastAPI, Pydantic, SQLAlchemy, Alembic | Typed from request to query |
 | Search | PostgreSQL 17 with pgvector and full text | Permissions, vectors and text are filtered in one query |
 | Jobs | Celery with Redis | Retries, time limits and crash recovery for hostile files |
-| Models | OpenAI for answers, MiniLM (ONNX, local) or OpenAI for embeddings | Local embeddings need no key and no PyTorch |
+| Models | OpenAI, Groq or Ollama for answers, MiniLM (ONNX, local) or OpenAI for embeddings | Local embeddings need no key and no PyTorch |
 
 ## Configuration
 
@@ -78,8 +97,10 @@ Compose reads `.env`. The ones that matter first:
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `OPENAI_API_KEY` | none | Needed for written answers |
-| `LLM_PROVIDER`, `LLM_MODEL` | `openai`, `gpt-6.1-terra` | Who writes answers |
+| `LLM_PROVIDER` | `openai` | Who writes answers: `openai`, `ollama`, `groq` or `extractive` |
+| `LLM_MODEL` | depends on the provider | Its model |
+| `OPENAI_API_KEY`, `GROQ_API_KEY` | none | The key of the chosen provider. Ollama needs none |
+| `OLLAMA_BASE_URL` | Ollama on the host | Where Ollama listens |
 | `OPENAI_BASE_URL` | OpenAI | Another server that speaks Chat Completions |
 | `POSTGRES_PASSWORD`, `APP_DB_PASSWORD` | local values | Owner and application database roles |
 | `PUBLIC_ORIGIN` | `http://localhost:3000` | The address in the browser. Other origins are refused |

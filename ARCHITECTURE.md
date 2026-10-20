@@ -18,7 +18,7 @@ flowchart TB
     DB[(PostgreSQL 17<br/>rows, vectors, full text, RLS)]
     Redis[(Redis<br/>queue, rate limits, embedding cache)]
     Store[(File storage<br/>disk or S3)]
-    LLM[OpenAI or compatible]
+    LLM[OpenAI, Groq or Ollama]
 
     UI -->|cookie, same origin| Next --> API
     API --> DB & Redis & Store
@@ -116,6 +116,7 @@ cited.
 | --- | --- | --- |
 | Auth.js "or suitable" | Sessions in the FastAPI backend | Authorisation lives in Python. A second session system in Next.js would mean two sources of truth and a token to pass between them |
 | Sentence Transformers | The same model, as ONNX through FastEmbed | Same vectors without PyTorch, which would add gigabytes to the image |
+| OpenAI for answers | OpenAI, or a free open model through Ollama or Groq (`LLM_PROVIDER`) | Running costs. All three speak Chat Completions, so one client serves them and OpenAI stays available. Groq exists for hosts too small for a model. EVALUATION.md compares the answers |
 | shadcn/ui | Components in its style, written by hand on the same Radix primitives | The registry was not reachable while building. The result is the same kind of code: owned by the project and accessible |
 
 ### Access is decided per collection

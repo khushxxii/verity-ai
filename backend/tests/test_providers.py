@@ -15,7 +15,7 @@ from verity.embeddings.openai import OpenAIEmbedder
 from verity.errors import ConfigurationError
 from verity.llm.base import AnswerRequest, LLMError, Turn, Usage
 from verity.llm.openai import OpenAIGenerator
-from verity.openai_client import create_openai_client
+from verity.openai_client import create_llm_client, create_openai_client
 from verity.redis_client import get_redis
 from verity.retrieval.types import Passage
 from verity.storage import LocalStorage
@@ -176,6 +176,32 @@ def test_production_refuses_unsafe_settings():
         Settings(**safe, public_origin="http://verity.example")
     with pytest.raises(ValueError, match="development mode"):
         Settings(**safe, public_origin="https://verity.example", llm_provider="extractive")
+
+
+def test_ollama_needs_no_key_and_costs_nothing():
+    settings = Settings(_env_file=None, llm_provider="ollama", openai_api_key=None)
+    assert settings.llm_ready
+    assert settings.llm_input_cost_per_mtok == settings.llm_output_cost_per_mtok == 0
+    assert create_llm_client(settings).base_url.port == 11434
+
+
+def test_groq_uses_its_own_key_and_address():
+    without = Settings(_env_file=None, llm_provider="groq", openai_api_key="openai-key")
+    assert not without.llm_ready
+    with pytest.raises(ConfigurationError, match="GROQ_API_KEY"):
+        create_llm_client(without)
+    api = create_llm_client(Settings(_env_file=None, llm_provider="groq", groq_api_key="groq-key"))
+    assert api.api_key == "groq-key"
+    assert api.base_url.host == "api.groq.com"
+
+
+def test_a_configured_value_wins_over_the_provider_default(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "ollama")
+    monkeypatch.setenv("LLM_MODEL", "other:7b")
+    settings = Settings(_env_file=None)
+    assert settings.llm_model == "other:7b"
+    assert settings.llm_reasoning_effort == "none"
+    assert Settings(_env_file=None, llm_provider="openai").llm_reasoning_effort is None
 
 
 def test_storage_keys_cannot_escape_the_root(tmp_path):

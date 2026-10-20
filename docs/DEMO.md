@@ -47,6 +47,21 @@ When it is reached, the assistant says so and the rest of the demo keeps working
 Registration and invitations are off. Workspaces are deleted after 24 hours at the latest while the
 container runs. The backend refuses requests that do not come through the Netlify site.
 
+### With a free model instead of OpenAI
+
+Render's free plan is too small to run a model, so Ollama does not fit here. Groq runs open models on its
+own servers. In Render's environment variables, set `LLM_PROVIDER=groq` and `GROQ_API_KEY`, and
+`DEMO__QUESTIONS_PER_DAY=50`. Remove `LLM_MODEL` if it is set.
+
+[Groq's published limits](https://console.groq.com/docs/rate-limits) for `gpt-oss-120b` were 100 requests
+and 200,000 tokens a day, 10 requests and 8,000 tokens a minute, on 2026-12-31. A follow-up question
+takes two requests. That is why the daily limit above is 50 rather than 100. The page does not say
+clearly whether these are the limits of the free plan, so check
+[your account's](https://console.groq.com/settings/limits). When a limit is reached, the assistant asks
+the visitor to try again later.
+
+This setup has not been tried against Groq yet.
+
 ## Setting it up
 
 1. **OpenAI.** Create a project for the demo. Under its Limits, set a monthly spend limit such as
