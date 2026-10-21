@@ -22,6 +22,7 @@ def get_generator() -> AnswerGenerator:
         settings.llm_temperature,
         settings.llm_reasoning_effort,
         settings.llm_provider,
+        settings.llm_fallback_model,
     )
 
 

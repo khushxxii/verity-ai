@@ -7,7 +7,7 @@ a private workspace with 14 sample documents, as its admin, so every feature can
 flowchart LR
     Visitor --> Netlify[Netlify: pages and /api forwarding]
     Netlify -->|x-proxy-secret| Render[Render, one container:<br/>API, jobs, PostgreSQL, Redis]
-    Render --> OpenAI
+    Render --> Groq
 ```
 
 Netlify runs JavaScript, TypeScript and Go, but not Python, PostgreSQL or a background worker. Those run
@@ -30,7 +30,7 @@ says so while they wait. Under Render's limits (0.1 CPU, 512 MB), reproduced loc
 A stop also deletes every workspace, so a visitor who returns later starts a new one. Render's paid
 plan for a small always-on service removes the wait.
 
-## What protects your money
+## Limits for visitors
 
 | Limit | Default | Setting |
 | --- | --- | --- |
@@ -40,35 +40,40 @@ plan for a small always-on service removes the wait.
 | File size and length | 2 MB, 60 pages | `MAX_UPLOAD_BYTES`, `MAX_DOCUMENT_PAGES` |
 | New guests | 10 an hour per address, 300 a day | `DEMO__GUESTS_…` |
 
-The counters live in the container, so a restart resets them. The limit that always holds is the one at
-OpenAI: use a separate project with a [hard spending limit](https://developers.openai.com/api/docs/guides/spend-limits).
-When it is reached, the assistant says so and the rest of the demo keeps working.
+The counters live in the container, so a restart resets them. The limits at the providers always hold.
 
 Registration and invitations are off. Workspaces are deleted after 24 hours at the latest while the
 container runs. The backend refuses requests that do not come through the Netlify site.
 
-### With a free model instead of OpenAI
+### The model
 
 Render's free plan is too small to run a model, so Ollama does not fit here. Groq runs open models on its
-own servers. In Render's environment variables, set `LLM_PROVIDER=groq` and `GROQ_API_KEY`, and
-`DEMO__QUESTIONS_PER_DAY=50`. Remove `LLM_MODEL` if it is set.
+own servers, without a payment card. Its [limits](https://console.groq.com/docs/rate-limits), as of
+2026-12-31, are 100 requests, 200,000 tokens a day and 8,000 tokens a minute for each model. A question
+takes one request and about 1,500 tokens, a follow-up two requests. `gpt-oss-120b` answers first and
+`gpt-oss-20b` takes over when it is at its limit, which together covers the 100 questions a day above.
+If both are at their limit, the assistant says so and the rest keeps working.
 
-[Groq's published limits](https://console.groq.com/docs/rate-limits) for `gpt-oss-120b` were 100 requests
-and 200,000 tokens a day, 10 requests and 8,000 tokens a minute, on 2026-12-31. A follow-up question
-takes two requests. That is why the daily limit above is 50 rather than 100. The page does not say
-clearly whether these are the limits of the free plan, so check
-[your account's](https://console.groq.com/settings/limits). When a limit is reached, the assistant asks
-the visitor to try again later.
+With `LLM_PROVIDER=openai` and `OPENAI_API_KEY` it uses OpenAI instead. Then set a
+[hard spending limit](https://developers.openai.com/api/docs/guides/spend-limits) on a project of its own.
 
-This setup has not been tried against Groq yet.
+## What it costs
+
+Nothing, as long as no payment method is added to these accounts:
+
+| Part | Plan | When it runs out |
+| --- | --- | --- |
+| Pages | Netlify Free, a fixed amount of credits a month. Each deploy takes 15 | The site pauses until next month |
+| API, jobs, database, Redis | Render Free, 750 hours a month | The service pauses until next month |
+| Embeddings | Run inside the container | No limit |
+| Answers | Groq, no card | Answers pause, the rest works |
 
 ## Setting it up
 
-1. **OpenAI.** Create a project for the demo. Under its Limits, set a monthly spend limit such as
-   5 dollars and turn on *Enforce a hard limit*. Create a key in that project.
+1. **Groq.** Create a key at <https://console.groq.com/keys>. No payment card is needed.
 2. **Netlify.** Import this repository, choose the branch, and pick the site name, which becomes
    `https://<name>.netlify.app`. The build settings come from `netlify.toml`.
-3. **Render.** Create a Blueprint from this repository and branch. It asks for `OPENAI_API_KEY` and for
+3. **Render.** Create a Blueprint from this repository and branch. It asks for `GROQ_API_KEY` and for
    `PUBLIC_ORIGIN`, which is the Netlify address with `https://` and without a slash at the end.
 4. **Connect them.** In Netlify's environment variables, set `BACKEND_URL` to the address of the Render
    service and `PROXY_SECRET` to the value Render generated under that name. Deploy the site again.
