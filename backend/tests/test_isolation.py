@@ -164,6 +164,8 @@ def test_every_route_needs_a_login(new_client):
 
     client = new_client()
     public = {
+        "/auth/options",
+        "/auth/demo",
         "/auth/register",
         "/auth/login",
         "/invitations/preview",

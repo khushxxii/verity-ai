@@ -54,6 +54,30 @@ class RagSettings(BaseModel):
     citation_support_threshold: float = Field(default=0.35, ge=0, le=1)
 
 
+class DemoSettings(BaseModel):
+    """A public demonstration where anyone gets a private, short-lived workspace.
+
+    The daily limits count questions, not money, because a cancelled answer is billed by the
+    provider without its usage ever being reported. Together with `llm_max_output_tokens` they
+    bound what a day can cost.
+    """
+
+    enabled: bool = False
+    # A guest's workspace and files are deleted once they are this old.
+    lifetime_hours: int = Field(default=24, ge=1)
+    questions_per_day: int = Field(default=100, ge=1)
+    questions_per_address_per_day: int = Field(default=20, ge=1)
+    # Uploads and re-indexing together, for one guest.
+    uploads_per_day: int = Field(default=5, ge=0)
+    guests_per_day: int = Field(default=300, ge=1)
+    guests_per_address_per_hour: int = Field(default=10, ge=1)
+    # Sample documents copied into every new workspace.
+    documents_path: Path = Path("./evaluation/corpus")
+    # Their vectors, written by `python -m verity.services.demo`. Without it they are embedded
+    # for each guest.
+    vectors_path: Path | None = None
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env", env_nested_delimiter="__", extra="ignore", env_ignore_empty=True
@@ -77,6 +101,9 @@ class Settings(BaseSettings):
     session_absolute_ttl_hours: int = Field(default=24 * 7, ge=1)
     invitation_ttl_hours: int = Field(default=72, ge=1)
     registration_enabled: bool = True
+    # Set when the API has a public address of its own but only the web application may use it.
+    # Requests must then carry this value, and the web application names the caller's address.
+    proxy_secret: SecretStr | None = None
     # Reverse proxies in front of the API whose X-Forwarded-For entry can be trusted.
     trusted_proxy_hops: int = Field(default=0, ge=0, le=5)
 
@@ -118,9 +145,13 @@ class Settings(BaseSettings):
     rate_limit_uploads_per_minute: int = 30
     rate_limit_requests_per_minute: int = 600
 
+    # `thread` runs jobs inside the API process, for a single small server without a worker. The
+    # time limit for hostile files then does not apply, so keep the document limits low.
+    job_runner: Literal["celery", "thread"] = "celery"
     # A document that is still waiting or processing after this long is queued again.
     stale_job_minutes: int = Field(default=30, ge=1)
 
+    demo: DemoSettings = DemoSettings()
     chunking: ChunkingSettings = ChunkingSettings()
     rag: RagSettings = RagSettings()
 
@@ -133,6 +164,8 @@ class Settings(BaseSettings):
     def check_production(self) -> Self:
         if self.storage_backend == "s3" and not self.s3_bucket:
             raise ValueError("S3_BUCKET is required when STORAGE_BACKEND=s3")
+        if self.demo.enabled and self.registration_enabled:
+            raise ValueError("DEMO__ENABLED needs REGISTRATION_ENABLED=false")
         if self.environment == "production":
             if not self.public_origin.startswith("https://"):
                 raise ValueError("PUBLIC_ORIGIN must use https in production")

@@ -132,12 +132,26 @@ class AssistantInfo(BaseModel):
     ready: bool
 
 
+class DemoInfo(BaseModel):
+    expires_at: datetime
+    uploads_per_day: int
+
+
+class AuthOptions(BaseModel):
+    """What the sign-in page offers."""
+
+    demo: bool
+    registration: bool
+
+
 class MeOut(BaseModel):
     user: UserOut
     organisation: OrganisationOut | None
     role: Role | None
     organisations: list[MembershipOut]
     assistant: AssistantInfo
+    # Set for guests of a public demo.
+    demo: DemoInfo | None
     max_upload_bytes: int
 
 

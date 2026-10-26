@@ -13,6 +13,8 @@
 
 The application starts only if these are consistent.
 
+For a free public demo on Netlify and Render, see [DEMO.md](DEMO.md).
+
 ## One server
 
 Point a DNS record at the server and open ports 80 and 443. In `.env`, set strong passwords, the API

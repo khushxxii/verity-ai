@@ -40,9 +40,13 @@ export function MemberSettings() {
         title="Members"
         description="A role sets what someone can do. Collections set what they can read."
         action={
-          <Button size="small" onClick={() => setInviting(true)}>
-            <UserPlus aria-hidden /> Invite
-          </Button>
+          me.demo ? (
+            <span className="text-sm text-muted">Invitations are off in the demo</span>
+          ) : (
+            <Button size="small" onClick={() => setInviting(true)}>
+              <UserPlus aria-hidden /> Invite
+            </Button>
+          )
         }
       >
         {error ? (

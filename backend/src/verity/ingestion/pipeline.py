@@ -47,6 +47,13 @@ class _Prepared:
     author: str | None
 
 
+def embedding_texts(title: str, chunks: list[TextChunk]) -> list[str]:
+    """The title and heading give a short passage its subject. They are embedded with it but are
+    not stored in the chunk, which stays an exact quote of the document.
+    """
+    return [f"{title}\n{chunk.heading or ''}\n{chunk.text}" for chunk in chunks]
+
+
 class IngestionPipeline:
     def __init__(
         self,
@@ -146,11 +153,7 @@ class IngestionPipeline:
         chunks = chunk_sections(sections, self._chunking)
         if not chunks:
             raise IngestionError("no_text", "The document does not contain any text to index.")
-        # The title and heading give a short passage its subject. They are embedded with it but
-        # are not stored in the chunk, which stays an exact quote of the document.
-        vectors = self._embedder.embed(
-            [f"{title}\n{chunk.heading or ''}\n{chunk.text}" for chunk in chunks]
-        ).vectors
+        vectors = self._embedder.embed(embedding_texts(title, chunks)).vectors
         return _Prepared(sections, chunks, vectors, parsed.page_count, parsed.author)
 
     def _store(self, organisation_id: UUID, job_id: UUID, prepared: _Prepared) -> JobStatus:

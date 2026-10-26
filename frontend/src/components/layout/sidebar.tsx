@@ -21,6 +21,7 @@ import { toast } from "sonner";
 
 import { Menu, MenuItem, MenuLabel, MenuSeparator } from "@/components/ui/menu";
 import { api, errorMessage } from "@/lib/api";
+import { formatDateTime } from "@/lib/format";
 import { useMe } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
@@ -119,6 +120,12 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           ),
         )}
       </nav>
+      {me.demo && (
+        <p className="mx-3 mb-3 rounded-lg bg-sunken px-3 py-2.5 text-[0.8125rem] text-muted">
+          <span className="font-medium text-ink">Demo workspace.</span> Do not upload anything
+          confidential. Deleted by {formatDateTime(me.demo.expires_at)}.
+        </p>
+      )}
       <div className="space-y-0.5 border-t p-3">
         <Link
           href={me.role === "admin" ? "/settings" : "/settings/account"}

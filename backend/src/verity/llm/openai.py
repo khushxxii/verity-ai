@@ -83,10 +83,20 @@ class OpenAIGenerator:
         return (response.choices[0].message.content or "").strip()[:1000] or None
 
 
+# Reported as rate limits, but waiting a minute does not help.
+_SPENT = {
+    "insufficient_quota",
+    "project_spend_limit_exceeded",
+    "organization_spend_limit_exceeded",
+}
+
+
 def _to_llm_error(error: APIError) -> LLMError:
     # The provider's own message can quote the prompt, so it is neither logged nor shown.
     status = error.status_code if isinstance(error, APIStatusError) else None
     logger.error("llm_request_failed", error_type=type(error).__name__, status=status)
+    if error.code in _SPENT:
+        return LLMError("The assistant has reached its usage limit with the model provider.")
     match error:
         case AuthenticationError() | PermissionDeniedError():
             return LLMError("The model provider rejected the API key. Ask an admin to check it.")

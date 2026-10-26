@@ -25,6 +25,13 @@ export interface Me {
   organisations: { organisation: Organisation; role: Role }[];
   assistant: { provider: string; model: string; ready: boolean };
   max_upload_bytes: number;
+  /** Set for guests of a public demo. */
+  demo: { expires_at: string; uploads_per_day: number } | null;
+}
+
+export interface AuthOptions {
+  demo: boolean;
+  registration: boolean;
 }
 
 export interface Member {

@@ -58,6 +58,13 @@ class ServiceUnavailableError(AppError):
     code = "service_unavailable"
 
 
+class DemoLimitError(AppError):
+    """A daily limit of the public demo is used up. Waiting a minute does not help."""
+
+    status_code = 429
+    code = "demo_limit"
+
+
 class ConfigurationError(ServiceUnavailableError):
     """A required credential or setting is missing. The message says which."""
 
