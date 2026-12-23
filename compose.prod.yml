@@ -1,0 +1,33 @@
+# One server with a public address and automatic TLS:
+#   docker compose -f docker-compose.yml -f compose.prod.yml up -d
+x-production: &production
+  environment:
+    ENVIRONMENT: production
+    PUBLIC_ORIGIN: https://${DOMAIN:?Set DOMAIN in .env}
+    # Caddy replaces X-Forwarded-For, so its single entry can be trusted.
+    TRUSTED_PROXY_HOPS: "1"
+
+services:
+  api: *production
+  worker: *production
+  scheduler: *production
+
+  web:
+    ports: !reset []
+
+  proxy:
+    image: caddy:2-alpine
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    restart: unless-stopped
+    depends_on:
+      - web
+
+volumes:
+  certificates:

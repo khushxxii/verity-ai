@@ -1,0 +1,25 @@
+MASTER SERVICES AGREEMENT BETWEEN HALDEN SYSTEMS LTD AND ITS CUSTOMERS, STANDARD TERMS, EDITION OF JANUARY 2026
+
+These standard terms govern every order for installation, commissioning and maintenance work that a customer places with Halden Systems Ltd, referred to below as the Contractor. An order becomes binding when the Contractor confirms it in writing. Terms printed on a customer's purchase order have no effect, even if the Contractor does not object to them. If an individual order contradicts these terms, the order takes precedence for the matter it regulates.
+
+The Contractor carries out the work with qualified personnel and may use subcontractors. The customer must be told the name of each subcontractor at least ten days before that subcontractor enters the site. The Contractor remains fully responsible for the work of its subcontractors. The customer may reject a subcontractor for an important reason, such as a competing business or an earlier safety violation.
+
+The customer prepares the site at its own cost. Preparation includes a level floor, a power supply as described in the data sheet, network access and a lockable room for tools. If the site is not ready on the agreed date, the Contractor may charge 850 euros for each engineer and each lost day. The Contractor must first give the customer a chance to fix the problem within two working days.
+
+Dates for the work are agreed in the order. If the Contractor is responsible for a delay, the customer may claim damages of half a percent of the order value for each full week of delay. These damages are capped at five percent of the order value. After eight weeks of delay the customer may withdraw from the order. Delays caused by strikes, natural disasters, epidemics or official orders extend the dates by the length of the disruption, and neither side owes damages for them.
+
+After installation both parties carry out an acceptance test. The plant has to run for 72 hours without a fault of the first category. A fault of the first category is one that stops production. Smaller faults are listed in the record and corrected within 20 working days, but they do not prevent acceptance. The work also counts as accepted if the customer uses the plant in production for more than 14 days without reporting a fault.
+
+Invoices are issued in three parts. Forty percent is due when the order is confirmed, forty percent on delivery of the main components and twenty percent after acceptance. Payment is due 30 days after the date of the invoice. For late payment the Contractor charges interest of eight percentage points above the base rate of the European Central Bank. The customer may only set off claims that are undisputed or confirmed by a court.
+
+Delivered goods remain the property of the Contractor until the customer has paid in full. Until then the customer must insure them against fire, water and theft at their replacement value. The customer may use the goods in its ordinary business but may not pledge them or transfer them as security.
+
+The Contractor remedies defects free of charge for 24 months after acceptance. The Contractor decides whether to repair or replace the defective part. If two attempts fail, the customer may reduce the price or withdraw from the order. Wear parts such as belts, brushes and filters are excluded. Claims also lapse when the customer changes the control software without written consent.
+
+The Contractor is liable without limit for intent, gross negligence and injury to people. For ordinary negligence, liability is limited to the value of the order and to at most two million euros per year. Liability for lost profit is excluded. The Contractor maintains public liability insurance with a cover of ten million euros and shows the certificate on request.
+
+Each party keeps the other's confidential information secret for five years after the end of the contract. This does not cover information that is public or that a party already knew. Drawings, calculations and source code remain the property of the party that made them. The customer receives a simple right to use the software on the delivered plant, without a time limit.
+
+Maintenance contracts run for three years and renew by one year at a time unless one party gives notice six months before the end. The Contractor may raise the maintenance fee once a year in line with the producer price index, but by no more than four percent. If the increase is higher than three percent, the customer may end the contract within one month of the notice.
+
+The law of England and Wales applies. The United Nations convention on the international sale of goods does not apply. The parties first try to settle a dispute between their managing directors. If they do not agree within 30 days, a mediator is appointed under the rules of the London Court of International Arbitration. Only when mediation has failed may a party call on the courts in London.

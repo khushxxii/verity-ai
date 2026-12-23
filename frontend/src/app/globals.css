@@ -1,0 +1,142 @@
+@import "tailwindcss";
+
+/*
+ * Two ideas carry the design. Green belongs to the application. Yellow is a highlighter, and it
+ * marks evidence and nothing else. Text quoted from a document is always set in the serif, so a
+ * reader can tell a source from the application's own words at a glance.
+ */
+@theme {
+  --font-sans: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-source: "Source Serif 4 Variable", ui-serif, Georgia, serif;
+
+  --color-page: #f6f8f7;
+  --color-surface: #ffffff;
+  --color-sunken: #eef2f0;
+  --color-ink: #15211c;
+  --color-muted: #56645e;
+  --color-faint: #6f7c76;
+  --color-line: #dfe5e2;
+  --color-line-strong: #c4cdc9;
+
+  --color-accent: #17614b;
+  --color-accent-strong: #0f4a39;
+  --color-accent-soft: #e3f0eb;
+
+  --color-marker: #fbef8a;
+  --color-marker-soft: #fdf8d4;
+  --color-marker-line: #d9c63a;
+
+  --color-good: #176b3a;
+  --color-good-soft: #e2f3e8;
+  --color-warning: #8a5300;
+  --color-warning-soft: #fdf0d8;
+  --color-critical: #b3282d;
+  --color-critical-soft: #fbe9e9;
+
+  --color-series-1: #008060;
+  --color-series-2: #d0700f;
+
+  --shadow-raised: 0 1px 2px rgb(21 33 28 / 0.05);
+  --shadow-overlay: 0 12px 32px -8px rgb(21 33 28 / 0.22), 0 2px 6px rgb(21 33 28 / 0.06);
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html {
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    @apply bg-page font-sans text-[0.9375rem] leading-normal text-ink antialiased;
+  }
+
+  *,
+  ::before,
+  ::after {
+    @apply border-line;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  [role="menuitem"] {
+    cursor: pointer;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: var(--color-marker);
+  }
+}
+
+@layer components {
+  /* Text the model wrote, rendered from Markdown. */
+  .answer {
+    @apply max-w-[68ch] text-base leading-relaxed;
+  }
+  .answer > * + * {
+    margin-top: 0.85em;
+  }
+  .answer ul,
+  .answer ol {
+    padding-left: 1.35em;
+  }
+  .answer ul {
+    list-style: disc;
+  }
+  .answer ol {
+    list-style: decimal;
+  }
+  .answer li + li {
+    margin-top: 0.3em;
+  }
+  .answer h1,
+  .answer h2,
+  .answer h3 {
+    @apply text-base font-semibold;
+  }
+  .answer code {
+    @apply rounded bg-sunken px-1 py-0.5 text-[0.875em];
+  }
+  .answer pre {
+    @apply overflow-x-auto rounded-md bg-sunken p-3;
+  }
+  .answer pre code {
+    @apply bg-transparent p-0;
+  }
+  .answer table {
+    @apply block w-full overflow-x-auto text-sm;
+  }
+  .answer th,
+  .answer td {
+    @apply border-b px-3 py-1.5 text-left align-top;
+  }
+
+  .marker {
+    background: var(--color-marker);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    @apply rounded-[2px] px-0.5 text-ink;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

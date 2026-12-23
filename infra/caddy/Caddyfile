@@ -1,0 +1,11 @@
+{$DOMAIN} {
+	header Strict-Transport-Security "max-age=31536000"
+	# Straight to the API, so that uploads and answer streams pass through one hop less.
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+	handle {
+		encode zstd gzip
+		reverse_proxy web:3000
+	}
+}
