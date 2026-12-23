@@ -156,6 +156,7 @@ ElastiCache and S3.
 | [docs/API.md](docs/API.md) | Endpoints, errors, the answer stream |
 | [docs/DATABASE.md](docs/DATABASE.md) | Schema and row-level security |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Single server and AWS |
+| [docs/DEMO.md](docs/DEMO.md) | A free public demo on Netlify and Render |
 | [docs/BUILD_LOG.md](docs/BUILD_LOG.md) | What each phase delivered and left open |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Development setup and conventions |
 

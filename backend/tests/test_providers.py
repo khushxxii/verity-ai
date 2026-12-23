@@ -202,3 +202,12 @@ def test_live_openai_answers_from_the_passage():
     assert usage.output_tokens > 0
     vectors = OpenAIEmbedder(api, "text-embedding-3-small", 8).embed(["hello"]).vectors
     assert len(vectors[0]) == EMBEDDING_DIMENSIONS
+
+
+def test_a_reached_spending_limit_is_not_called_a_busy_provider():
+    def handler(_: httpx.Request) -> httpx.Response:
+        error = {"message": "x", "type": "y", "code": "project_spend_limit_exceeded"}
+        return httpx.Response(429, json={"error": error})
+
+    with pytest.raises(LLMError, match="usage limit"):
+        list(OpenAIGenerator(client(handler), "m", 500).stream(REQUEST, Usage()))
