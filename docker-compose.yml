@@ -1,0 +1,103 @@
+# The complete application on one machine. Settings come from .env (see .env.example).
+name: verity
+
+x-backend: &backend
+  image: verity-backend
+  build: ./backend
+  env_file: .env
+  environment: &backend-environment
+    DATABASE_URL: postgresql+psycopg://verity_app:${APP_DB_PASSWORD:?Copy .env.example to .env}@db:5432/verity
+    REDIS_URL: redis://redis:6379/0
+  volumes:
+    - files:/data/files
+  init: true
+  restart: unless-stopped
+  depends_on: &backend-dependencies
+    migrate:
+      condition: service_completed_successfully
+    redis:
+      condition: service_healthy
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: verity
+      POSTGRES_USER: verity
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./infra/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Over TCP: while the first start still runs its setup, only the socket answers.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "verity"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - queue:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    <<: *backend
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      <<: *backend-environment
+      # Only this service holds the password of the role that owns the tables.
+      MIGRATION_DATABASE_URL: postgresql+psycopg://verity:${POSTGRES_PASSWORD}@db:5432/verity
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/api/health/ready")
+      interval: 10s
+      retries: 12
+
+  worker:
+    <<: *backend
+    command: ["celery", "-A", "verity.jobs.celery_app", "worker", "--concurrency", "2"]
+    # Time to finish the documents in progress before a restart.
+    stop_grace_period: 60s
+
+  scheduler:
+    <<: *backend
+    command: ["celery", "-A", "verity.jobs.celery_app", "beat", "-s", "/tmp/schedule"]
+
+  web:
+    image: verity-web
+    build: ./frontend
+    environment:
+      BACKEND_URL: http://api:8000
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/icon.svg"]
+      interval: 5s
+      retries: 12
+    init: true
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  database:
+  files:
+  queue:
