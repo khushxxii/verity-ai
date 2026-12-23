@@ -1,0 +1,9 @@
+# The web application on Netlify. It forwards /api to the backend. See docs/DEMO.md.
+# Set BACKEND_URL and PROXY_SECRET in the site's environment variables.
+[build]
+  base = "frontend"
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "24"

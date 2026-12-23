@@ -65,7 +65,11 @@ Access = Annotated[AccessContext, Depends(get_access)]
 
 def client_address(request: Request) -> str:
     """The caller's address. X-Forwarded-For counts only as far as our own proxies wrote it."""
-    hops = get_settings().trusted_proxy_hops
+    settings = get_settings()
+    if settings.proxy_secret:
+        # The middleware has checked that the web application sent this request.
+        return request.headers.get("x-client-address", "unknown")
+    hops = settings.trusted_proxy_hops
     forwarded = request.headers.get("x-forwarded-for", "").split(",")
     if hops and len(forwarded) >= hops and forwarded[-hops].strip():
         return forwarded[-hops].strip()

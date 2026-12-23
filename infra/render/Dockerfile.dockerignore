@@ -1,0 +1,11 @@
+*
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/README.md
+!backend/alembic.ini
+!backend/src
+!backend/migrations
+!backend/evaluation/corpus
+!backend/docker/fetch_model.py
+!infra/render
+**/__pycache__

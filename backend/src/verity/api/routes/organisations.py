@@ -5,6 +5,7 @@ from fastapi import APIRouter, Request
 from verity.api import schemas
 from verity.api.deps import Access, Config, Db, Login, RedisClient, client_address
 from verity.db.models import Membership
+from verity.errors import PermissionDeniedError
 from verity.services import accounts, organisations
 from verity.services.rate_limit import check_rate_limit
 
@@ -68,6 +69,9 @@ def list_invitations(ctx: Access, db: Db) -> list[schemas.InvitationOut]:
 def invite(
     body: schemas.InvitationInput, ctx: Access, db: Db, settings: Config
 ) -> schemas.InvitationCreated:
+    if settings.demo.enabled:
+        # An invited account would outlive the workspace and could be used to share files.
+        raise PermissionDeniedError("Invitations are switched off in the public demo.")
     invitation, token = organisations.invite(db, ctx, settings, email=body.email, role=body.role)
     return schemas.InvitationCreated(
         id=invitation.id,

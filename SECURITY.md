@@ -68,6 +68,17 @@ Numbers follow the project's security requirements. Test names are in `backend/t
 **Logs** hold ids, counts and timings. Questions, answers, passages, file names and emails are never
 logged, and a filter redacts those fields if a future change slips.
 
+## The public demo
+
+With `DEMO__ENABLED`, anyone can create a guest. A guest is the admin of a new organisation, so tenant
+isolation keeps visitors apart. Registration and invitations are refused, questions and uploads have
+daily allowances, and these fail closed: without Redis no question is answered. The clean-up deletes
+only accounts under `@demo.invalid`, a domain the registration form cannot accept. With `PROXY_SECRET`,
+the API answers only the web application. *`test_demo.py`*
+
+In the single-container image, the database accepts only the restricted role, over a local socket and
+without a password. Row-level security therefore still applies.
+
 ## Do the tests notice?
 
 A security test that cannot fail is worthless, so each layer was removed in turn:

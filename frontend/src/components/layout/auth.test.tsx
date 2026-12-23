@@ -8,6 +8,7 @@ import { apiError, stubServer } from "@/test/server";
 import { CreateOrganisation } from "./create-organisation";
 import { LoginForm } from "./login-form";
 import { RegisterForm } from "./register-form";
+import { SignIn } from "./sign-in";
 
 const PASSWORD = "correct horse battery";
 
@@ -83,5 +84,37 @@ describe("registering", () => {
     await user.type(screen.getByLabelText("Password"), PASSWORD);
     await user.click(screen.getByRole("button", { name: "Create account" }));
     expect(await screen.findByText("Too common.")).toBeVisible();
+  });
+});
+
+describe("the public demo", () => {
+  it("opens a workspace without an account", async () => {
+    const requests = stubServer({
+      "GET /auth/options": { demo: true, registration: false },
+      "POST /auth/demo": {},
+    });
+    const { user } = renderApp(<SignIn />);
+    await user.click(await screen.findByRole("button", { name: "Open the demo" }));
+    await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith("/dashboard"));
+    expect(requests.at(-1)?.route).toBe("POST /auth/demo");
+    expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
+  });
+
+  it("says when the demo is full", async () => {
+    stubServer({
+      "GET /auth/options": { demo: true, registration: false },
+      "POST /auth/demo": () => apiError(429, "demo_limit", "Come back tomorrow."),
+    });
+    const { user } = renderApp(<SignIn />);
+    await user.click(await screen.findByRole("button", { name: "Open the demo" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Come back tomorrow.");
+  });
+
+  it("is absent from a normal installation", async () => {
+    stubServer({ "GET /auth/options": { demo: false, registration: true } });
+    renderApp(<SignIn />);
+    expect(await screen.findByLabelText("Password")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Create an account" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open the demo" })).not.toBeInTheDocument();
   });
 });

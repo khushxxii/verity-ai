@@ -14,7 +14,7 @@ from verity.ingestion.validation import CONTENT_TYPES
 from verity.repositories import collections
 from verity.repositories import documents as repository
 from verity.repositories.documents import DocumentFilter, DocumentSort
-from verity.services import documents
+from verity.services import demo, documents
 from verity.services.rate_limit import check_rate_limit
 
 router = APIRouter(prefix="/documents", tags=["documents"])
@@ -50,6 +50,8 @@ def upload_document(
 ) -> schemas.DocumentOut:
     """Store a file and queue it for indexing. Follow `status` to see when it is ready."""
     check_rate_limit(redis, "upload", str(ctx.user_id), settings.rate_limit_uploads_per_minute, 60)
+    if settings.demo.enabled:
+        demo.check_upload(redis, settings.demo, ctx.user_id)
     document = documents.upload(
         db,
         ctx,
@@ -126,7 +128,11 @@ def update_document(
 
 
 @router.post("/{document_id}/reindex", status_code=202)
-def reindex_document(document_id: UUID, ctx: Access, db: Db) -> schemas.DocumentOut:
+def reindex_document(
+    document_id: UUID, ctx: Access, db: Db, settings: Config, redis: RedisClient
+) -> schemas.DocumentOut:
+    if settings.demo.enabled:
+        demo.check_upload(redis, settings.demo, ctx.user_id)
     return schemas.DocumentOut.of(documents.reindex(db, ctx, document_id))
 
 

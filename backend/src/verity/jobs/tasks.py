@@ -1,4 +1,6 @@
 from datetime import UTC, datetime, timedelta
+from functools import lru_cache
+from pathlib import Path
 from uuid import UUID
 
 from celery import Task
@@ -15,13 +17,15 @@ from verity.db.models import (
     UserSession,
 )
 from verity.db.session import get_session_factory, tenant_session
-from verity.embeddings import get_embedder
+from verity.embeddings import Embedder, get_embedder
+from verity.embeddings.precomputed import PrecomputedEmbedder
 from verity.errors import ConfigurationError
 from verity.ingestion.parsers import ParserLimits
 from verity.ingestion.pipeline import IngestionPipeline
 from verity.jobs.celery_app import celery_app
 from verity.jobs.queue import enqueue_ingestion
 from verity.logs import get_logger
+from verity.services import demo
 from verity.storage import get_storage
 
 logger = get_logger(__name__)
@@ -29,12 +33,17 @@ logger = get_logger(__name__)
 _MAX_RETRIES = 4
 
 
+@lru_cache
+def _precomputed(path: Path) -> Embedder:
+    return PrecomputedEmbedder(get_embedder(), path)
+
+
 def build_ingestion_pipeline() -> IngestionPipeline:
     settings = get_settings()
     return IngestionPipeline(
         get_session_factory(),
         get_storage(),
-        get_embedder(),
+        _precomputed(vectors) if (vectors := settings.demo.vectors_path) else get_embedder(),
         settings.chunking,
         ParserLimits(settings.max_document_pages, settings.max_document_characters),
     )
@@ -94,3 +103,9 @@ def delete_expired_sessions() -> None:
     with tenant_session() as session:
         session.execute(delete(UserSession).where(UserSession.expires_at < datetime.now(UTC)))
         session.commit()
+
+
+@celery_app.task(name="verity.delete_expired_guests")
+def delete_expired_guests() -> None:
+    """Does nothing unless this installation is a public demo."""
+    demo.delete_expired(get_storage(), get_settings().demo)

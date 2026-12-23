@@ -68,7 +68,7 @@ def register(
             "An account with this email already exists. Sign in instead.", code="email_taken"
         ) from error
     organisation_id = _join(db, invitation, user) if invitation else None
-    return _start_session(db, settings, user, organisation_id)
+    return start_session(db, settings, user, organisation_id)
 
 
 def login(db: Session, settings: Settings, *, email: str, password: str) -> Login:
@@ -78,12 +78,12 @@ def login(db: Session, settings: Settings, *, email: str, password: str) -> Logi
     if needs_rehash(user.password_hash):
         user.password_hash = hash_password(password)
     memberships = identity.memberships_of_user(db, user.id)
-    return _start_session(
+    return start_session(
         db, settings, user, memberships[0].organisation_id if memberships else None
     )
 
 
-def _start_session(
+def start_session(
     db: Session, settings: Settings, user: User, organisation_id: UUID | None
 ) -> Login:
     token = new_token()

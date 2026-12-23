@@ -3,18 +3,18 @@ from contextlib import closing
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from verity.api import schemas
-from verity.api.deps import Access, Config, Db, RedisClient
+from verity.api.deps import Access, Config, Db, RedisClient, client_address
 from verity.api.streaming import EventStreamResponse
 from verity.llm import get_generator
 from verity.rag.factory import build_pipeline, build_retriever
 from verity.rag.pipeline import Delta
 from verity.repositories import conversations as repository
-from verity.services import conversations, insights
+from verity.services import conversations, demo, insights
 from verity.services.conversations import (
     AnswerService,
     AskEvent,
@@ -40,10 +40,17 @@ router = APIRouter(tags=["assistant"])
     },
 )
 def ask(
-    body: schemas.AskInput, ctx: Access, db: Db, settings: Config, redis: RedisClient
+    body: schemas.AskInput,
+    request: Request,
+    ctx: Access,
+    db: Db,
+    settings: Config,
+    redis: RedisClient,
 ) -> EventStreamResponse:
     """Ask a question. Omit `conversation_id` to start a new conversation."""
     check_rate_limit(redis, "ask", str(ctx.user_id), settings.rate_limit_questions_per_minute, 60)
+    if settings.demo.enabled:
+        demo.check_question(redis, settings.demo, client_address(request))
     # Give the connection back before the answer is written.
     db.close()
     service = AnswerService(
@@ -96,7 +103,9 @@ def search_passages(
 
 
 @router.get("/suggested-questions")
-def suggested_questions(ctx: Access, db: Db) -> list[str]:
+def suggested_questions(ctx: Access, db: Db, settings: Config) -> list[str]:
+    if settings.demo.enabled:
+        return list(demo.QUESTIONS)
     return insights.suggested_questions(db, ctx)
 
 

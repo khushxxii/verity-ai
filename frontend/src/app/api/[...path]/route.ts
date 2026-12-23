@@ -7,6 +7,9 @@ import type { NextRequest } from "next/server";
  */
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8000";
 
+/** Set where the backend has a public address: it accepts only requests with this value. */
+const PROXY_SECRET = process.env.PROXY_SECRET;
+
 const REQUEST_HEADERS = [
   "accept",
   "content-type",
@@ -28,6 +31,11 @@ async function forward(request: NextRequest): Promise<Response> {
   for (const name of REQUEST_HEADERS) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
+  }
+  if (PROXY_SECRET) {
+    headers.set("x-proxy-secret", PROXY_SECRET);
+    // Netlify sets this header itself, so a visitor cannot choose its value.
+    headers.set("x-client-address", request.headers.get("x-nf-client-connection-ip") ?? "unknown");
   }
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
   const target = new URL(request.nextUrl.pathname + request.nextUrl.search, BACKEND_URL);

@@ -1,0 +1,34 @@
+# The backend of the public demo on Render's free plan. See docs/DEMO.md.
+services:
+  - type: web
+    name: verity-demo-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./infra/render/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health/ready
+    autoDeployTrigger: commit
+    envVars:
+      # Asked for once, when the service is created.
+      - key: OPENAI_API_KEY
+        sync: false
+      # The address of the Netlify site, such as https://my-name.netlify.app
+      - key: PUBLIC_ORIGIN
+        sync: false
+      # Copy the generated value to the Netlify site, under the same name.
+      - key: PROXY_SECRET
+        generateValue: true
+      - key: ENVIRONMENT
+        value: production
+      - key: DEMO__ENABLED
+        value: "true"
+      - key: REGISTRATION_ENABLED
+        value: "false"
+      # There is no separate worker, so one large file would keep every visitor waiting.
+      - key: MAX_UPLOAD_BYTES
+        value: "2097152"
+      - key: MAX_DOCUMENT_PAGES
+        value: "60"
+      - key: MAX_DOCUMENT_CHARACTERS
+        value: "300000"

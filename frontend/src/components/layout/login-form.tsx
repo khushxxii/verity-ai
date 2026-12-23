@@ -11,7 +11,13 @@ import { Field, Input } from "@/components/ui/input";
 import { api, errorMessage } from "@/lib/api";
 import { safePath } from "@/lib/navigation";
 
-export function LoginForm({ next, email }: { next?: string; email?: string }) {
+interface LoginFormProps {
+  next?: string;
+  email?: string;
+  registration?: boolean;
+}
+
+export function LoginForm({ next, email, registration = true }: LoginFormProps) {
   const router = useRouter();
   const client = useQueryClient();
   const login = useMutation({
@@ -62,12 +68,14 @@ export function LoginForm({ next, email }: { next?: string; email?: string }) {
           Sign in
         </Button>
       </form>
-      <p className="mt-6 text-sm text-muted">
-        New to Verity?{" "}
-        <Link href="/register" className="font-medium text-accent hover:underline">
-          Create an account
-        </Link>
-      </p>
+      {registration && (
+        <p className="mt-6 text-sm text-muted">
+          New to Verity?{" "}
+          <Link href="/register" className="font-medium text-accent hover:underline">
+            Create an account
+          </Link>
+        </p>
+      )}
     </>
   );
 }

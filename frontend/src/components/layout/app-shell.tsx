@@ -12,6 +12,7 @@ import { ApiError } from "@/lib/api";
 import { meQuery } from "@/lib/queries";
 
 import { Logo } from "./logo";
+import { ServerStarting, untilServerStarts } from "./server-start";
 import { Sidebar } from "./sidebar";
 
 /**
@@ -20,7 +21,7 @@ import { Sidebar } from "./sidebar";
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const { data: me, error, refetch } = useQuery(meQuery);
+  const { data: me, error, refetch } = useQuery({ ...meQuery, ...untilServerStarts });
   const [menuOpen, setMenuOpen] = useState(false);
   const needsOrganisation = me !== undefined && me.organisation === null;
 
@@ -33,9 +34,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
   if (!me || needsOrganisation) {
     return (
-      <div role="status" className="grid min-h-dvh place-items-center">
-        <Logo className="animate-pulse" />
-        <span className="sr-only">Loading</span>
+      <div className="grid min-h-dvh place-content-center justify-items-center gap-6 px-6 text-center">
+        <span role="status">
+          <Logo className="animate-pulse" />
+          <span className="sr-only">Loading</span>
+        </span>
+        <ServerStarting />
       </div>
     );
   }

@@ -1,3 +1,6 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import APIRouter, Depends, FastAPI, Request
 
 from verity.api.deps import Config, RedisClient, client_address
@@ -23,6 +26,16 @@ def _limit_requests(request: Request, redis: RedisClient, settings: Config) -> N
     )
 
 
+@asynccontextmanager
+async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
+    if get_settings().job_runner == "thread":
+        from verity.jobs import tasks  # noqa: F401 - registers the tasks
+        from verity.jobs.periodic import start_periodic_tasks
+
+        start_periodic_tasks()
+    yield
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings.log_level, json_output=settings.log_json)
@@ -30,6 +43,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="Verity AI API",
         version="1.0.0",
+        lifespan=_lifespan,
         docs_url="/api/docs" if show_docs else None,
         redoc_url=None,
         openapi_url="/api/openapi.json" if show_docs else None,
@@ -39,6 +53,7 @@ def create_app() -> FastAPI:
         public_origin=settings.public_origin,
         # Room for the multipart envelope. The exact file limit is checked during the upload.
         max_body_bytes=settings.max_upload_bytes + 1024 * 1024,
+        proxy_secret=(settings.proxy_secret.get_secret_value() if settings.proxy_secret else None),
     )
     install_error_handlers(app)
 

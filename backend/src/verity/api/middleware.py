@@ -3,6 +3,7 @@
 Starlette's BaseHTTPMiddleware is avoided because it interferes with streamed responses.
 """
 
+import hmac
 import time
 from uuid import uuid4
 
@@ -26,10 +27,17 @@ _SECURITY_HEADERS = {
 
 
 class RequestMiddleware:
-    def __init__(self, app: ASGIApp, public_origin: str, max_body_bytes: int):
+    def __init__(
+        self,
+        app: ASGIApp,
+        public_origin: str,
+        max_body_bytes: int,
+        proxy_secret: str | None = None,
+    ):
         self._app = app
         self._public_origin = public_origin
         self._max_body_bytes = max_body_bytes
+        self._proxy_secret = proxy_secret
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -80,6 +88,10 @@ class RequestMiddleware:
             )
 
     def _refusal(self, scope: Scope) -> JSONResponse | None:
+        if self._proxy_secret and not scope["path"].startswith("/api/health/"):
+            given = Headers(scope=scope).get("x-proxy-secret", "")
+            if not hmac.compare_digest(given.encode(), self._proxy_secret.encode()):
+                return _error(403, "direct_access", "Use the web application instead.")
         if self._is_cross_site_write(scope):
             return _error(
                 403, "cross_site_request", "This request came from another site and was refused."

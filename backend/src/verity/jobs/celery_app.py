@@ -29,6 +29,10 @@ celery_app.conf.update(
             "task": "verity.delete_expired_sessions",
             "schedule": 3600.0,
         },
+        "delete-expired-guests": {
+            "task": "verity.delete_expired_guests",
+            "schedule": 900.0,
+        },
     },
 )
 
