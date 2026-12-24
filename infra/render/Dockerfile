@@ -25,6 +25,8 @@ FROM redis:7.4-bookworm AS redis
 FROM pgvector/pgvector:pg17-bookworm
 COPY --from=build /usr/local /usr/local
 COPY --from=redis /usr/local/bin/redis-server /usr/local/bin/redis-server
+# The PostgreSQL image has no trusted certificates, and calls to OpenAI are refused without them.
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 WORKDIR /app
 COPY --from=build /app/.venv ./.venv
 COPY --from=model /model /model
