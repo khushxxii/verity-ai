@@ -112,9 +112,27 @@ cores without a graphics processor. Judge: word overlap, because a model of this
 - Of the five answers marked as missing a fact, three say the right thing in other words (`£2,500` for
   "2,500 pounds"). One leads with the wrong hotel limit, and one leaves out who talks to customers.
 - Word overlap counts paraphrase as unsupported, so 0.703 is not comparable with a model's grade.
-- A question used about 830 tokens to read and 63 to write on average.
 
-The model on Groq that the public demo is set up for has not been measured yet.
+### The models of the public demo: gpt-oss on Groq
+
+Measured on 2026-12-31 on Groq's free plan, one run each, same judge.
+
+| Metric | gpt-oss-120b (first) | gpt-oss-20b (reserve) |
+| --- | --- | --- |
+| Answerable questions answered with a valid citation | 98.5% (65 of 66) | 84.8% (56 of 66) |
+| Unanswerable questions refused | 100% (14 of 14) | 100% (14 of 14) |
+| Citation correctness | 0.962 | 0.811 |
+| Key facts found, by exact wording | 75.0% | 78.8% |
+| Faithfulness by word overlap | 0.664 | 0.765 |
+
+- **The first run failed, and that changed the code.** Both models often cite as `【1】` instead of `[1]`.
+  Verity did not recognise it, so only 18 of 66 answers of the larger model counted. It now rewrites these
+  marks. The numbers above are the same saved answers, scored again after the change.
+- The key facts look worse than they are. All 17 answers of the larger model marked as missing one were
+  read: 16 have the fact in other words, such as `£500` for "500 pounds". One leaves out who posts to
+  the status page.
+- The smaller model often leaves out the citation, and Verity then labels the answer as unsupported.
+- A question used about 1,860 tokens to read and 140 to write on average.
 
 Context relevance looks low because six passages are retrieved and most questions need one. That is a
 deliberate trade: a spare passage costs some tokens, a missing one costs the answer.

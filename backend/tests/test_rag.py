@@ -8,7 +8,13 @@ from verity.db.models import AnswerStatus
 from verity.llm.base import AnswerRequest, LLMError, Turn, Usage
 from verity.llm.extractive import ExtractiveGenerator
 from verity.llm.prompts import answer_messages
-from verity.rag.citations import best_excerpt, claims, strip_active_content, validate_answer
+from verity.rag.citations import (
+    best_excerpt,
+    claims,
+    plain_markers,
+    strip_active_content,
+    validate_answer,
+)
 from verity.rag.pipeline import Answer, Delta, RagPipeline
 from verity.rag.query import normalise_question, refers_to_history, search_query
 from verity.rag.retriever import Retrieval, Retriever
@@ -162,6 +168,30 @@ def test_pipeline_streams_then_validates():
     assert answer.text == "Staff receive 27 days of leave [1]. Extra."
     assert answer.removed_markers == 1
     assert answer.usage.input_tokens == 1000
+
+
+@pytest.mark.parametrize(
+    ("pieces", "clean"),
+    [
+        (["27\u202fdays【1】."], "27 days[1]."),
+        (["Yes 【", "1", "】【2】 and more"], "Yes [1][2] and more"),
+        (["Yes 【1†L2", "-L4】."], "Yes [1]."),
+        (["Yes 【1, 2】."], "Yes [1, 2]."),
+        (["A full\u2011time role [1]."], "A full-time role [1]."),
+        (["Unfinished 【1"], "Unfinished 【1"),
+        (["【", "注" * 80, " end"], "【" + "注" * 80 + " end"),
+    ],
+)
+def test_other_citation_styles_are_rewritten_while_streaming(pieces, clean):
+    assert "".join(plain_markers(iter(pieces))) == clean
+
+
+def test_an_answer_with_other_citation_marks_counts_as_answered():
+    llm = ScriptedGenerator()
+    llm.reply = "Staff receive 27\u202fdays of annual leave【1】."
+    events = run(llm, [LEAVE])
+    assert events[-1].status is AnswerStatus.ANSWERED
+    assert "【" not in "".join(event.text for event in events if isinstance(event, Delta))
 
 
 def test_no_evidence_means_no_model_call():
