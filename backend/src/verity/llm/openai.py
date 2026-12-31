@@ -20,9 +20,7 @@ logger = get_logger(__name__)
 
 
 class OpenAIGenerator:
-    """Uses Chat Completions, which compatible servers behind OPENAI_BASE_URL also offer."""
-
-    provider = "openai"
+    """Uses Chat Completions, which Ollama, Groq and other compatible servers also offer."""
 
     def __init__(
         self,
@@ -31,7 +29,9 @@ class OpenAIGenerator:
         max_output_tokens: int,
         temperature: float | None = None,
         reasoning_effort: str | None = None,
+        provider: str = "openai",
     ):
+        self._provider = provider
         self._client = client
         self._model = model
         self._options: dict[str, Any] = {"max_completion_tokens": max_output_tokens}
@@ -40,6 +40,10 @@ class OpenAIGenerator:
             self._options["temperature"] = temperature
         if reasoning_effort is not None:
             self._options["reasoning_effort"] = reasoning_effort
+
+    @property
+    def provider(self) -> str:
+        return self._provider
 
     @property
     def model(self) -> str:

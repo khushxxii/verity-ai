@@ -6,7 +6,7 @@ use a double underscore, for example `RAG__TOP_K=8`. No other module reads the e
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal, Self
+from typing import Any, Literal, Self
 
 from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -78,6 +78,29 @@ class DemoSettings(BaseModel):
     vectors_path: Path | None = None
 
 
+# What each answer provider uses for the settings that were left out. The two free ones cost nothing
+# per token, so the cost estimate is zero.
+_LLM_DEFAULTS: dict[str, dict[str, Any]] = {
+    "ollama": {
+        "llm_model": "verity-qwen3.5",
+        "llm_reasoning_effort": "none",
+        "llm_max_output_tokens": 1500,
+        # Without a graphics processor, reading the passages alone can take minutes.
+        "llm_timeout_seconds": 600,
+        "llm_input_cost_per_mtok": 0,
+        "llm_output_cost_per_mtok": 0,
+    },
+    "groq": {
+        "llm_model": "openai/gpt-oss-120b",
+        "llm_reasoning_effort": "low",
+        # Free use is limited in tokens a minute and a day.
+        "llm_max_output_tokens": 1500,
+        "llm_input_cost_per_mtok": 0,
+        "llm_output_cost_per_mtok": 0,
+    },
+}
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env", env_nested_delimiter="__", extra="ignore", env_ignore_empty=True
@@ -123,11 +146,16 @@ class Settings(BaseSettings):
     embedding_model_path: Path | None = None
     embedding_batch_size: int = Field(default=64, ge=1, le=2048)
 
+    # `ollama` runs an open model on this machine and `groq` an open model on Groq's servers.
     # `extractive` quotes the best sentences and calls no model. It is an explicit development
     # mode and the interface labels every answer it produces.
-    llm_provider: Literal["openai", "extractive"] = "openai"
+    llm_provider: Literal["openai", "ollama", "groq", "extractive"] = "openai"
     openai_api_key: SecretStr | None = None
     openai_base_url: str | None = None
+    ollama_base_url: str = "http://localhost:11434/v1"
+    groq_api_key: SecretStr | None = None
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+    # The defaults from here on are for OpenAI. `_LLM_DEFAULTS` has those of the other providers.
     llm_model: str = "gpt-6.1-terra"
     # Includes the hidden reasoning of models that reason, so it is well above a typical answer.
     llm_max_output_tokens: int = Field(default=4000, ge=50)
@@ -155,6 +183,11 @@ class Settings(BaseSettings):
     chunking: ChunkingSettings = ChunkingSettings()
     rag: RagSettings = RagSettings()
 
+    @model_validator(mode="before")
+    @classmethod
+    def fill_llm_defaults(cls, values: dict[str, Any]) -> dict[str, Any]:
+        return _LLM_DEFAULTS.get(values.get("llm_provider", ""), {}) | values
+
     @field_validator("public_origin")
     @classmethod
     def strip_trailing_slash(cls, value: str) -> str:
@@ -172,6 +205,17 @@ class Settings(BaseSettings):
             if self.llm_provider == "extractive":
                 raise ValueError("LLM_PROVIDER=extractive is a development mode")
         return self
+
+    @property
+    def llm_ready(self) -> bool:
+        """Whether the chosen provider has the key it needs."""
+        match self.llm_provider:
+            case "openai":
+                return self.openai_api_key is not None
+            case "groq":
+                return self.groq_api_key is not None
+            case _:
+                return True
 
     @property
     def secure_cookies(self) -> bool:

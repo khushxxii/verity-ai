@@ -11,7 +11,7 @@ export function AssistantNotice({ className }: { className?: string }) {
       <Notice tone="warning" className={className}>
         <strong className="font-semibold">The assistant is not set up yet.</strong>{" "}
         {role === "admin"
-          ? "Set OPENAI_API_KEY for the backend and restart it. Uploading and searching already work."
+          ? `Set ${assistant.provider === "groq" ? "GROQ_API_KEY" : "OPENAI_API_KEY"} for the backend and restart it. Uploading and searching already work.`
           : "Ask your administrator to finish the setup."}
       </Notice>
     );

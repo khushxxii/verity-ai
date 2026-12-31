@@ -33,7 +33,7 @@ def main() -> None:
         "--judge",
         choices=["overlap", "model"],
         default="overlap",
-        help="model grades with LLM_MODEL and needs OPENAI_API_KEY",
+        help="model grades with LLM_MODEL of the same provider",
     )
     args = parser.parse_args()
 
@@ -44,9 +44,9 @@ def main() -> None:
     generator = get_generator()
     judge: Judge = OverlapJudge(embedder)
     if args.judge == "model":
-        from verity.openai_client import create_openai_client
+        from verity.openai_client import create_llm_client
 
-        judge = ModelJudge(create_openai_client(settings), settings.llm_model)
+        judge = ModelJudge(create_llm_client(settings), settings.llm_model)
 
     def rag(**changes: object):  # type: ignore[no-untyped-def]
         return settings.rag.model_copy(update=changes)
