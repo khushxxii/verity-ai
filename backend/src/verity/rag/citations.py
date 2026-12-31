@@ -18,8 +18,9 @@ _LINK = re.compile(r"\[([^\]]+)\]\((?:[^()]|\([^()]*\))*\)")
 _BARE_URL_TAG = re.compile(r"<(?:https?://|/?[a-zA-Z])[^>]*>")
 _EXCERPT_SENTENCES = 2
 
-# Some models, such as gpt-oss, cite as 【1】 or 【1†L2-L4】 whatever the prompt says, and write narrow
-# spaces and unbreakable hyphens that keep "27 days" from matching the same words in a document.
+# Some models, such as gpt-oss, cite as 【1】 or 【1†L2-L4】 whatever the prompt says, and write
+# narrow spaces and unbreakable hyphens that keep "27 days" from matching the same words in a
+# document.
 _LENTICULAR = re.compile(r"【\s*(\d{1,3}(?:\s*[,;]\s*\d{1,3})*)\s*(?:†[^】]*)?】")
 _PLAIN = str.maketrans({"\u00a0": " ", "\u2009": " ", "\u202f": " ", "\u2011": "-"})
 _LONGEST_MARKER = 60
