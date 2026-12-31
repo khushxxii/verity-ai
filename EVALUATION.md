@@ -95,21 +95,24 @@ LLM_PROVIDER=openai OPENAI_API_KEY=... uv run verity-eval --judge model
 `--judge model` grades with a model and structured output instead of word overlap. Watch "Unanswerable
 questions refused": with a threshold alone it is 7%.
 
-### A free model: Qwen 3.5 4B in Ollama
+### Free models in Ollama: Qwen 3.5
 
-Measured on 2026-12-31 with `qwen3.5:4b` (4-bit, reasoning off, 8,192 tokens of context) on four processor
+Measured on 2026-12-31 (4-bit, reasoning off, 8,192 tokens of context, one run each) on four processor
 cores without a graphics processor. Judge: word overlap, because a model of this size is a poor grader.
 
-| Metric | Result |
-| --- | --- |
-| Answerable questions answered with a valid citation | 93.9% (62 of 66) |
-| Unanswerable questions refused | 85.7% (12 of 14) |
-| Citation correctness | 0.835 |
-| Key facts found | 92.4% |
-| Faithfulness by word overlap | 0.703 |
+| Metric | `qwen3.5:4b` | `qwen3.5:9b` |
+| --- | --- | --- |
+| Answerable questions answered with a valid citation | 93.9% (62 of 66) | 97.0% (64 of 66) |
+| Unanswerable questions refused | 85.7% (12 of 14) | 85.7% (12 of 14) |
+| Citation correctness | 0.835 | 0.871 |
+| Key facts found | 92.4% | 94.7% |
+| Faithfulness by word overlap | 0.703 | 0.808 |
 
-- Two unanswerable questions got an answer with a source. That is the weakness to know about.
-- Of the five answers marked as missing a fact, three say the right thing in other words (`£2,500` for
+- The two unanswerable questions that `9b` did not refuse are a limit of the metric. It does say that the
+  passages lack the answer, and cites related facts next to that. The answers of `4b` were not kept, so
+  the same cannot be said of it.
+- `9b` misses two facts: who talks to customers, and one decision of the directors.
+- Of the five `4b` answers marked as missing a fact, three say the right thing in other words (`£2,500` for
   "2,500 pounds"). One leads with the wrong hotel limit, and one leaves out who talks to customers.
 - Word overlap counts paraphrase as unsupported, so 0.703 is not comparable with a model's grade.
 

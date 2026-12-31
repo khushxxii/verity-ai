@@ -53,6 +53,8 @@ ollama pull qwen3.5:4b                                      # about 3.4 GB
 ollama create verity-qwen3.5 -f infra/ollama/Modelfile      # the same model with room for the passages
 ```
 
+With 16 GB of memory, use `qwen3.5:9b` in both places. It answered better in the [evaluation](EVALUATION.md).
+
 Set `LLM_PROVIDER=ollama` in `.env`, remove `LLM_MODEL` and the two price lines if they are there, and
 run `docker compose up -d`. On Linux, also set `OLLAMA_BASE_URL` to an address where the containers
 reach Ollama.
