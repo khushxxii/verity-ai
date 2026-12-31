@@ -264,7 +264,7 @@ class AnswerService:
         total_ms = round((time.perf_counter() - clock) * 1000)
         trace = {
             "provider": self._generator.provider,
-            "model": self._generator.model,
+            "model": answer.usage.model or self._generator.model,
             "searched_for": retrieval.query,
             "mode": self._settings.rag.mode,
             "reranker": self._settings.rag.reranker,
@@ -395,7 +395,7 @@ class AnswerService:
             embedding_tokens=answer.retrieval.embedding_tokens,
             cost_usd=Decimal(str(round(cost, 6))),
             provider=self._generator.provider,
-            model=self._generator.model,
+            model=answer.usage.model or self._generator.model,
         )
 
 

@@ -178,6 +178,34 @@ def test_production_refuses_unsafe_settings():
         Settings(**safe, public_origin="https://verity.example", llm_provider="extractive")
 
 
+def test_the_second_model_answers_when_the_first_is_at_its_limit():
+    asked = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        model = json.loads(request.content)["model"]
+        asked.append(model)
+        if model == "first":
+            return httpx.Response(429, json={"error": {"message": "x"}})
+        return sse(chunk("27 days [1]."), chunk(finish="stop"))
+
+    usage = Usage()
+    generator = OpenAIGenerator(client(handler), "first", 50, fallback_model="second")
+    assert "".join(generator.stream(REQUEST, usage)) == "27 days [1]."
+    assert asked == ["first", "second"]
+    assert usage.model == "second"
+
+
+def test_both_models_at_their_limit_is_reported():
+    generator = OpenAIGenerator(
+        client(lambda _: httpx.Response(429, json={"error": {"message": "x"}})),
+        "first",
+        50,
+        fallback_model="second",
+    )
+    with pytest.raises(LLMError, match="limiting requests"):
+        list(generator.stream(REQUEST, Usage()))
+
+
 def test_ollama_needs_no_key_and_costs_nothing():
     settings = Settings(_env_file=None, llm_provider="ollama", openai_api_key=None)
     assert settings.llm_ready

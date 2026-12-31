@@ -92,6 +92,8 @@ _LLM_DEFAULTS: dict[str, dict[str, Any]] = {
     },
     "groq": {
         "llm_model": "openai/gpt-oss-120b",
+        # Each model has its own daily limit, so this one takes over when the first runs out.
+        "llm_fallback_model": "openai/gpt-oss-20b",
         "llm_reasoning_effort": "low",
         # Free use is limited in tokens a minute and a day.
         "llm_max_output_tokens": 1500,
@@ -157,6 +159,8 @@ class Settings(BaseSettings):
     groq_base_url: str = "https://api.groq.com/openai/v1"
     # The defaults from here on are for OpenAI. `_LLM_DEFAULTS` has those of the other providers.
     llm_model: str = "gpt-6.1-terra"
+    # Asked when the first model refuses or fails before it has written anything.
+    llm_fallback_model: str | None = None
     # Includes the hidden reasoning of models that reason, so it is well above a typical answer.
     llm_max_output_tokens: int = Field(default=4000, ge=50)
     llm_temperature: float | None = None
